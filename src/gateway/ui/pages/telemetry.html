@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telemetry — Semantic LLM Gateway</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .top-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 16px; margin-bottom: 24px;
+    }
+    .top-row h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.035em; }
+    .top-row p { color: var(--text-dim); font-size: 14.5px; margin-top: 4px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .kpi-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .kpi-box { padding: 18px 20px; }
+    .kpi-box .k-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint); font-weight: 650; }
+    .kpi-box .k-val { font-size: 26px; font-weight: 720; font-family: var(--mono); margin-top: 6px; letter-spacing: -0.03em; }
+    .kpi-box .k-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+    .obs-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) { .obs-grid { grid-template-columns: 1fr; } }
+
+    .filter-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .f-pill {
+      font-size: 11.5px; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--bg-soft); color: var(--text-dim);
+      transition: all 0.2s ease;
+    }
+    .f-pill.active { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint); }
+    tr.t-row { cursor: pointer; transition: background 0.15s ease; }
+    tr.t-row:hover { background: var(--bg-soft); }
+    tr.t-row.active { background: #eff6ff; }
+
+    .wf-bar-row {
+      display: grid; grid-template-columns: 150px 1fr 68px; align-items: center; gap: 10px;
+      margin-bottom: 10px; font-size: 12px;
+    }
+    .wf-track { height: 7px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
+    .wf-fill { height: 100%; border-radius: 999px; background: var(--text); transition: width 0.5s var(--ease-antigravity); }
+
+    .quota-track { height: 8px; border-radius: 999px; background: var(--surface-muted); overflow: hidden; margin: 8px 0 12px; }
+    .quota-fill { height: 100%; background: var(--green); transition: width 0.4s ease; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="top-row animate-in d1">
+      <div>
+        <h1>Observability &amp; Trace Ledger</h1>
+        <p>Live OpenTelemetry span waterfalls, circuit breakers, Redis Lua quotas, and anti-poison events.</p>
+      </div>
+      <div class="actions">
+        <span id="cbRow" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+        <button class="btn btn-warn" onclick="setChaos(true)">Inject Primary 503</button>
+        <button class="btn btn-ghost" onclick="setChaos(false)">Recover</button>
+        <button class="btn btn-danger" onclick="clearCache()">Clear Cache</button>
+      </div>
+    </div>
+
+    <section class="kpi-row animate-in d2">
+      <div class="surface surface-lift kpi-box"><div class="k-lbl">Total Requests</div><div class="k-val" id="kTotal">0</div><div class="k-sub" id="kLat">avg 0 ms</div></div>
+      <div class="surface surface-lift kpi-box"><div class="k-lbl">Cache Hit Rate</div><div class="k-val" style="color:var(--green)" id="kHit">0%</div><div class="k-sub" id="kHitSplit">0 exact · 0 semantic</div></div>
+      <div class="surface surface-lift kpi-box"><div class="k-lbl">Cost Saved</div><div class="k-val" id="kSaved">0%</div><div class="k-sub" id="kUsd">$0 actual vs $0 base</div></div>
+      <div class="surface surface-lift kpi-box"><div class="k-lbl">Singleflight</div><div class="k-val" id="kSf">0</div><div class="k-sub">coalesced requests</div></div>
+      <div class="surface surface-lift kpi-box"><div class="k-lbl">Anti-Poison Saves</div><div class="k-val" style="color:var(--amber)" id="kAp">0</div><div class="k-sub">false hits prevented</div></div>
+      <div class="surface surface-lift kpi-box"><div class="k-lbl">Shadow Agreement</div><div class="k-val" id="kSh">—</div><div class="k-sub" id="kShCnt">0 shadow evals</div></div>
+    </section>
+
+    <div class="obs-grid">
+      <section class="surface animate-in d3">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <h2 style="font-size:15.5px;font-weight:650">Request Trace Ledger</h2>
+          <div class="filter-pills" id="filterPills">
+            <button class="f-pill active" data-filter="ALL">All</button>
+            <button class="f-pill" data-filter="EXACT_HIT">Exact</button>
+            <button class="f-pill" data-filter="SEMANTIC_HIT">Semantic</button>
+            <button class="f-pill" data-filter="COALESCED">Coalesced</button>
+            <button class="f-pill" data-filter="MISS">Miss</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Prompt</th>
+                <th>Status</th>
+                <th>Model</th>
+                <th>ML Score</th>
+                <th>Latency</th>
+                <th>Saved</th>
+              </tr>
+            </thead>
+            <tbody id="tracesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:18px" class="animate-in d4">
+        <section class="surface">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h2 style="font-size:15.5px;font-weight:650">OpenTelemetry Waterfall</h2>
+            <span class="mono faint" style="font-size:11px" id="wfMeta">Select a trace</span>
+          </div>
+          <div id="wfBox" class="faint" style="font-size:13px">Click any trace row on the left to inspect per-stage latency.</div>
+        </section>
+
+        <section class="surface">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+            <h2 style="font-size:15.5px;font-weight:650">Tenant Quota Live View</h2>
+            <input type="text" id="quotaTenant" value="demo-tenant" style="width:140px;padding:6px 10px;font-size:12px" onchange="refreshAll()" />
+          </div>
+          <div id="tpmTxt" class="mono muted" style="font-size:12px">TPM: —</div>
+          <div class="quota-track"><div class="quota-fill" id="tpmBar" style="width:100%"></div></div>
+          <div id="usdTxt" class="mono muted" style="font-size:12px">Daily USD Spend: —</div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { mountChrome, showToast, escapeHtml } from "/static/nav.js";
+    mountChrome("/telemetry");
+
+    let allTraces = [];
+    let selectedTraceId = null;
+    let activeFilter = "ALL";
+
+    document.querySelectorAll("#filterPills .f-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filterPills .f-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderTable();
+      });
+    });
+
+    window.setChaos = async (enable) => {
+      await fetch("/v1/admin/mock-chaos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ failing_models: enable ? { "mock-fast-8b": 503, "mock-frontier-70b": 503 } : {} })
+      });
+      showToast(enable ? "Primary 503 chaos enabled — failover active" : "Primary recovered");
+      await refreshAll();
+    };
+
+    window.clearCache = async () => {
+      await fetch("/v1/admin/cache/clear", { method: "POST" });
+      showToast("Redis & USearch caches cleared");
+      await refreshAll();
+    };
+
+    window.selectTrace = (traceId) => {
+      const t = allTraces.find(x => x.trace_id === traceId);
+      if (!t) return;
+      selectedTraceId = traceId;
+      document.getElementById("wfMeta").textContent = `${t.trace_id.slice(0, 12)}… · ${t.latency_ms} ms`;
+      const spans = Object.entries(t.spans_ms || {});
+      const wfBox = document.getElementById("wfBox");
+      if (!spans.length) {
+        wfBox.textContent = "No spans recorded.";
+      } else {
+        const maxMs = Math.max(0.5, ...spans.map(([, v]) => v));
+        wfBox.innerHTML = spans.map(([k, v]) => {
+          const pct = Math.max(3, Math.min(100, (v / maxMs) * 100));
+          return `
+            <div class="wf-bar-row">
+              <span class="mono muted">${escapeHtml(k)}</span>
+              <div class="wf-track"><div class="wf-fill" data-target="${pct}" style="width:0%"></div></div>
+              <span class="mono" style="text-align:right">${v} ms</span>
+            </div>
+          `;
+        }).join("");
+        wfBox.querySelectorAll(".wf-fill").forEach((el, idx) => {
+          setTimeout(() => { el.style.width = `${el.dataset.target}%`; }, 20 + idx * 40);
+        });
+      }
+      renderTable();
+    };
+
+    function renderTable() {
+      const rows = activeFilter === "ALL"
+        ? allTraces
+        : allTraces.filter(t => t.cache_status === activeFilter);
+      const tbody = document.getElementById("tracesBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="faint">No traces matching filter. Run prompts in Playground to populate.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(t => {
+        const active = selectedTraceId === t.trace_id ? "active" : "";
+        const ap = t.anti_poison_rejected_reason ? ` <span class="pill-tag amber">${escapeHtml(t.anti_poison_rejected_reason)}</span>` : "";
+        return `
+          <tr class="t-row ${active}" onclick="selectTrace('${t.trace_id}')">
+            <td>${escapeHtml(t.prompt_preview.slice(0, 44))}${ap}</td>
+            <td><span class="pill-tag ${t.cache_status}">${t.cache_status}</span></td>
+            <td><span class="pill-tag ${t.model_tier}">${escapeHtml(t.model)}</span></td>
+            <td class="mono">${t.complexity_score}</td>
+            <td class="mono">${t.latency_ms} ms</td>
+            <td class="mono" style="color:var(--green)">$${t.cost_saved_usd}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.refreshAll = async () => {
+      const tenant = document.getElementById("quotaTenant").value || "demo-tenant";
+      const [stats, pareto, tracesResp, quota] = await Promise.all([
+        fetch("/v1/admin/stats").then(r => r.json()),
+        fetch("/v1/admin/pareto").then(r => r.json()),
+        fetch("/v1/admin/traces?limit=40").then(r => r.json()),
+        fetch(`/v1/admin/quotas/${encodeURIComponent(tenant)}`).then(r => r.json()),
+      ]);
+
+      document.getElementById("cbRow").innerHTML = Object.entries(stats.circuit_breakers || {}).map(([name, info]) => {
+        const cls = info.state === "CLOSED" ? "green" : (info.state === "HALF_OPEN" ? "amber" : "rose");
+        return `<span class="pill-tag ${cls}">CB ${escapeHtml(name)}: ${info.state}</span>`;
+      }).join("");
+
+      document.getElementById("kTotal").textContent = pareto.total_requests ?? 0;
+      document.getElementById("kLat").textContent = `avg ${pareto.avg_latency_ms ?? 0} ms`;
+      document.getElementById("kHit").textContent = `${pareto.cache_hit_rate_pct ?? 0}%`;
+      document.getElementById("kHitSplit").textContent = `${pareto.exact_hits ?? 0} exact · ${pareto.semantic_hits ?? 0} semantic`;
+      document.getElementById("kSaved").textContent = `${pareto.cost_savings_pct ?? 0}%`;
+      document.getElementById("kUsd").textContent = `$${pareto.total_actual_cost_usd ?? 0} vs $${pareto.total_baseline_cost_usd ?? 0}`;
+      document.getElementById("kSf").textContent = pareto.coalesced_requests ?? 0;
+      document.getElementById("kAp").textContent = pareto.anti_poison_prevented ?? 0;
+      document.getElementById("kSh").textContent = pareto.avg_shadow_agreement !== null ? `${(pareto.avg_shadow_agreement * 100).toFixed(1)}%` : "—";
+      document.getElementById("kShCnt").textContent = `${pareto.shadow_eval_count ?? 0} shadow evals`;
+
+      const tpmPct = quota.tpm_limit ? Math.max(0, Math.min(100, (quota.tpm_remaining / quota.tpm_limit) * 100)) : 100;
+      document.getElementById("tpmBar").style.width = `${tpmPct}%`;
+      document.getElementById("tpmTxt").textContent = `TPM Remaining: ${Math.round(quota.tpm_remaining)} / ${Math.round(quota.tpm_limit)}`;
+      document.getElementById("usdTxt").textContent = `Daily USD Spend: $${quota.daily_usd_spent} / $${quota.daily_usd_limit}`;
+
+      allTraces = tracesResp.traces || [];
+      if (!selectedTraceId && allTraces.length > 0) {
+        selectTrace(allTraces[0].trace_id);
+      } else {
+        renderTable();
+      }
+    };
+
+    refreshAll();
+    setInterval(refreshAll, 5000);
+  </script>
+</body>
+</html>

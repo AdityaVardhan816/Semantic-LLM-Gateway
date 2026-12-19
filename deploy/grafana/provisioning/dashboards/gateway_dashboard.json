@@ -1,0 +1,69 @@
+{
+  "title": "Semantic LLM Gateway - Production Telemetry",
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Request Rate (RPS)",
+      "gridPos": {"h": 6, "w": 6, "x": 0, "y": 0},
+      "targets": [
+        {"expr": "sum(rate(gateway_requests_total[1m]))", "legendFormat": "RPS"}
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Cache Hit Ratio (%)",
+      "gridPos": {"h": 6, "w": 6, "x": 6, "y": 0},
+      "targets": [
+        {
+          "expr": "100 * sum(rate(gateway_cache_operations_total{outcome=\"hit\"}[5m])) / clamp_min(sum(rate(gateway_cache_operations_total[5m])), 1)",
+          "legendFormat": "Hit %"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Estimated USD Saved",
+      "gridPos": {"h": 6, "w": 6, "x": 12, "y": 0},
+      "targets": [
+        {"expr": "sum(gateway_cost_saved_usd_total)", "legendFormat": "Saved USD"}
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Latency Quantiles (p50 / p95 / p99)",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 6},
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(gateway_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(gateway_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(gateway_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Circuit Breaker States & Failovers",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 6},
+      "targets": [
+        {"expr": "gateway_circuit_breaker_state", "legendFormat": "{{provider}}"},
+        {"expr": "sum(rate(gateway_provider_failovers_total[5m]))", "legendFormat": "Failovers/s"}
+      ]
+    }
+  ]
+}

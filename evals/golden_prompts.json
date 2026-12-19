@@ -1,0 +1,71 @@
+{
+  "routing_cases": [
+    {
+      "id": "r1",
+      "prompt": "What is the default port for PostgreSQL?",
+      "expected_tier": "fast"
+    },
+    {
+      "id": "r2",
+      "prompt": "Convert 42 Celsius to Fahrenheit.",
+      "expected_tier": "fast"
+    },
+    {
+      "id": "r3",
+      "prompt": "What HTTP status code means Too Many Requests?",
+      "expected_tier": "fast"
+    },
+    {
+      "id": "r4",
+      "prompt": "Define idempotency in REST APIs in one sentence.",
+      "expected_tier": "fast"
+    },
+    {
+      "id": "r5",
+      "prompt": "What is a Docker container?",
+      "expected_tier": "fast"
+    },
+    {
+      "id": "r6",
+      "prompt": "Architect a multi-region distributed payment ledger with transactional outbox, idempotency keys, and compare trade-offs between Raft consensus and two-phase commit.\n```sql\nSELECT * FROM ledger_entries WHERE account_id = $1 FOR UPDATE SKIP LOCKED;\n```\nMust include deadlock edge cases and invariants.",
+      "expected_tier": "frontier"
+    },
+    {
+      "id": "r7",
+      "prompt": "Debug and refactor this async Python worker pool to eliminate race conditions and analyze time complexity and memory growth:\n```python\nasync def worker(queue):\n    while True:\n        item = await queue.get()\n        await process(item)\n```\nCompare trade-offs with bounded semaphores step by step.",
+      "expected_tier": "frontier"
+    },
+    {
+      "id": "r8",
+      "prompt": "Prove why consistent hashing with virtual nodes bounds key movement to O(K/N) during node churn, and compare trade-offs against rendezvous hashing with strict mathematical invariants.",
+      "expected_tier": "frontier"
+    }
+  ],
+  "semantic_pairs": [
+    {
+      "seed": "Explain Redis eviction policies in production",
+      "paraphrase": "How do Redis eviction policies work in production?",
+      "should_match": true
+    },
+    {
+      "seed": "What is the difference between TCP and UDP?",
+      "paraphrase": "Compare UDP vs TCP networking protocols",
+      "should_match": true
+    },
+    {
+      "seed": "How does PostgreSQL SKIP LOCKED prevent duplicate job processing?",
+      "paraphrase": "Explain how SKIP LOCKED in Postgres avoids duplicate worker tasks",
+      "should_match": true
+    },
+    {
+      "seed": "Explain Redis eviction policies in production",
+      "paraphrase": "Write a Python binary search algorithm",
+      "should_match": false
+    },
+    {
+      "seed": "What is the difference between TCP and UDP?",
+      "paraphrase": "How do I bake sourdough bread at home?",
+      "should_match": false
+    }
+  ]
+}

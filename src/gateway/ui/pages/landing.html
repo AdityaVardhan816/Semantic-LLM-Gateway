@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semantic LLM Gateway — AI Inference Infrastructure</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    #antigravityCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .hero {
+      padding: 42px 0 46px;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 48px;
+      align-items: center;
+    }
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding: 20px 0 32px; }
+    }
+    .cta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 30px; }
+
+    /* Floating Zero-G Live Workbench */
+    .wb-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .wb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-soft);
+    }
+    .wb-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .wb-tab {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4.5px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.2s var(--ease-antigravity);
+    }
+    .wb-tab:hover { color: var(--text); background: rgba(0, 0, 0, 0.04); }
+    .wb-tab.active {
+      color: var(--text);
+      background: var(--bg);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .wb-body { padding: 20px; }
+    .wb-prompt {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text);
+      min-height: 60px;
+    }
+    .wb-result {
+      margin-top: 14px;
+      padding: 15px 16px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.28s ease, transform 0.35s var(--ease-antigravity);
+    }
+    .wb-bar {
+      height: 2.5px;
+      background: var(--surface-muted);
+      margin-top: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .wb-bar-fill { height: 100%; width: 0%; background: var(--text); }
+
+    /* Clean Architectural Metrics Strip */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      margin: 8px 0 34px;
+      overflow: hidden;
+    }
+    @media (max-width: 820px) { .metrics-row { grid-template-columns: repeat(2, 1fr); } }
+    .m-cell { padding: 22px 24px; border-right: 1px solid var(--border); }
+    .m-cell:last-child { border-right: none; }
+    @media (max-width: 820px) { .m-cell { border-bottom: 1px solid var(--border); } }
+    .m-val {
+      font-size: 29px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .m-lbl { font-size: 12.5px; color: var(--text-dim); margin-top: 4px; }
+
+    /* 6. Clean Horizontal Stack Ticker Ribbon */
+    .marquee-wrap {
+      position: relative;
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(247, 248, 250, 0.72);
+      padding: 13px 0;
+      margin-bottom: 68px;
+      mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      gap: 36px;
+      animation: marqueeScroll 32s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 560;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .marquee-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    /* Section Headings */
+    .section-head { margin-bottom: 24px; }
+    .section-head h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.035em; }
+    .section-head p { color: var(--text-dim); font-size: 15px; margin-top: 6px; max-width: 640px; }
+
+    /* 3. Side-by-Side Speed Race */
+    .race-card {
+      margin-bottom: 78px;
+      padding: 28px;
+    }
+    .race-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .race-lane { margin-bottom: 18px; }
+    .race-lane:last-child { margin-bottom: 0; }
+    .race-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .race-track {
+      height: 14px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+    .race-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+    }
+    .race-fill.slow { background: #6b7280; }
+    .race-fill.fast { background: var(--green); }
+
+    /* 1. Scroll-Pinned Storytelling Vector Space */
+    .story-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 36px;
+      align-items: start;
+      margin-bottom: 82px;
+    }
+    @media (max-width: 960px) { .story-grid { grid-template-columns: 1fr; } }
+    .story-chapters {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .chapter-card {
+      cursor: pointer;
+      padding: 26px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      opacity: 0.56;
+      transition: all 0.35s var(--ease-antigravity);
+    }
+    .chapter-card:hover { opacity: 0.85; border-color: var(--border-strong); }
+    .chapter-card.active {
+      opacity: 1;
+      border-color: var(--text);
+      box-shadow: var(--shadow-lg);
+      transform: translateX(4px);
+    }
+    .chapter-kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--cobalt);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .chapter-card h3 { font-size: 20px; font-weight: 680; letter-spacing: -0.025em; margin-bottom: 8px; }
+    .chapter-card p { font-size: 14px; color: var(--text-dim); line-height: 1.65; }
+
+    .story-sticky {
+      position: sticky;
+      top: 90px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-lg);
+      padding: 22px;
+    }
+    .story-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    #storySvg { width: 100%; height: 320px; display: block; border-radius: 12px; background: var(--bg-soft); border: 1px solid var(--border); }
+
+    /* 2. Interactive Fire-a-Packet SVG Conduit */
+    .conduit-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .fire-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .fire-btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s var(--ease-antigravity);
+    }
+    .fire-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: var(--text); }
+    .fire-btn:active { transform: scale(0.96); }
+
+    .conduit-box {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      padding: 22px 22px 14px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    #flowSvg { width: 100%; height: 144px; display: block; }
+
+    .pipeline-track {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 1020px) { .pipeline-track { grid-template-columns: repeat(2, 1fr); } }
+    .stage-node {
+      cursor: pointer;
+      padding: 15px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: all 0.3s var(--ease-antigravity);
+    }
+    .stage-node:hover { border-color: var(--border-strong); transform: translateY(-3px); box-shadow: var(--shadow-sm); }
+    .stage-node.selected { border-color: var(--text); background: var(--bg-soft); box-shadow: var(--shadow-sm); }
+    .stage-idx { font-family: var(--mono); font-size: 11px; color: var(--text-faint); margin-bottom: 6px; }
+    .stage-name { font-size: 13px; font-weight: 620; color: var(--text); margin-bottom: 3px; }
+    .stage-lat { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+
+    .stage-drawer {
+      margin-top: 12px;
+      padding: 24px 26px;
+      border-radius: 16px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: center;
+      transition: opacity 0.25s ease, transform 0.35s var(--ease-antigravity);
+    }
+    @media (max-width: 820px) { .stage-drawer { grid-template-columns: 1fr; } }
+
+    /* 4. Animated Micro-Diagram Bento Cards */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 72px;
+    }
+    @media (max-width: 960px) { .bento { grid-template-columns: 1fr; } }
+    .bento h3 { font-size: 16px; font-weight: 650; margin: 16px 0 8px; }
+    .bento p { font-size: 13.5px; color: var(--text-dim); line-height: 1.65; }
+    .micro-stage {
+      height: 118px;
+      border-radius: 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Card 1 Anti-Poison micro-animation */
+    .ap-pair {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      transition: opacity 0.3s ease, transform 0.35s var(--ease-antigravity);
+    }
+    .ap-token {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      font-weight: 650;
+    }
+
+    /* Card 3 Quota Bucket micro-animation */
+    .bucket-tank {
+      width: 150px;
+      height: 62px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bucket-fill {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      background: rgba(5, 150, 105, 0.16);
+      border-top: 2px solid var(--green);
+      transition: height 0.7s var(--ease-antigravity), background 0.3s ease, border-color 0.3s ease;
+    }
+    .bucket-label {
+      position: relative;
+      z-index: 1;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--text);
+    }
+
+    /* SDK Section */
+    .sdk-panel {
+      margin-top: 56px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    @media (max-width: 900px) { .sdk-panel { grid-template-columns: 1fr; } }
+    .code-pre {
+      font-family: var(--mono); font-size: 12.2px; line-height: 1.68;
+      color: #1e293b; overflow-x: auto; white-space: pre;
+    }
+    .kw { color: #1d4ed8; font-weight: 600; }
+    .str { color: #047857; }
+    .cmt { color: #6b7280; }
+  </style>
+</head>
+<body>
+  <canvas id="antigravityCanvas"></canvas>
+
+  <main class="page">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <span class="eyebrow animate-in d1">Semantic LLM Gateway · v2.0</span>
+        <h1 class="hero-title">
+          <span class="mask-line d1"><span>Inference routing</span></span>
+          <span class="mask-line d2"><span>that caches meaning,</span></span>
+          <span class="mask-line d3"><span>not just strings.</span></span>
+        </h1>
+        <p class="hero-sub animate-in d4">
+          An OpenAI-compatible AI gateway uniting sub-millisecond USearch HNSW caching,
+          slot-invariant anti-poisoning verification, Singleflight request coalescing,
+          and a StratifiedGroupKFold-calibrated ML complexity router.
+        </p>
+        <div class="cta-row animate-in d5">
+          <a href="/playground" class="btn btn-primary magnetic">Open Playground →</a>
+          <a href="/telemetry" class="btn btn-ghost magnetic">Live Telemetry</a>
+          <a href="/benchmarks" class="btn btn-ghost magnetic">Benchmarks</a>
+        </div>
+      </div>
+
+      <div class="wb-card float-slow animate-in d3">
+        <div class="wb-head">
+          <div class="wb-tabs" id="simTabs"></div>
+          <span class="mono faint" style="font-size:11px">POST /v1/chat/completions</span>
+        </div>
+        <div class="wb-body">
+          <div class="wb-prompt" id="simPromptText"></div>
+          <div class="wb-result" id="simDecision"></div>
+          <div class="wb-bar"><div class="wb-bar-fill" id="simProgress"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Metrics Strip -->
+    <section class="metrics-row animate-in d5">
+      <div class="m-cell">
+        <div class="m-val" id="cntAnn">0.00 ms</div>
+        <div class="m-lbl">USearch HNSW p50 (10K vectors)</div>
+      </div>
+      <div class="m-cell">
+        <div class="m-val" id="cntAuc">0.000</div>
+        <div class="m-lbl">ML Router StratifiedGroupKFold AUC</div>
+      </div>
+      <div class="m-cell">
+        <div class="m-val" style="color:var(--green)" id="cntAnti">0%</div>
+        <div class="m-lbl">Adversarial Anti-Poison Accuracy</div>
+      </div>
+      <div class="m-cell">
+        <div class="m-val" id="liveRequestsStat">0</div>
+        <div class="m-lbl">Logged Traces · <span id="liveSavingsStat">0% saved</span></div>
+      </div>
+    </section>
+
+    <!-- 6. Clean Stack Ticker Ribbon -->
+    <div class="marquee-wrap animate-in d5" aria-label="Supported Architecture Stack">
+      <div class="marquee-track" id="marqueeTrack"></div>
+    </div>
+
+    <!-- 3. Side-by-Side Speed Race -->
+    <section class="surface race-card reveal" id="raceSection">
+      <div class="race-top">
+        <div>
+          <span class="pill-tag green" style="margin-bottom:8px">LATENCY &amp; COST BENCHMARK</span>
+          <h2 style="font-size:22px;font-weight:700;letter-spacing:-0.03em">Direct Frontier Call vs. Semantic Cache Hit</h2>
+        </div>
+        <button class="btn btn-ghost magnetic" onclick="startRace()">Replay Race ↻</button>
+      </div>
+
+      <div class="race-lane">
+        <div class="race-meta">
+          <span style="font-weight:600">Without Gateway (Direct Frontier API)</span>
+          <span class="mono muted" id="raceSlowStats">0 ms · $0.0000</span>
+        </div>
+        <div class="race-track"><div class="race-fill slow" id="raceSlowBar"></div></div>
+      </div>
+
+      <div class="race-lane">
+        <div class="race-meta">
+          <span style="font-weight:600;color:var(--green)">With Semantic Gateway (USearch HNSW Hit)</span>
+          <span class="mono" style="color:var(--green);font-weight:650" id="raceFastStats">0 ms · $0.0000</span>
+        </div>
+        <div class="race-track"><div class="race-fill fast" id="raceFastBar"></div></div>
+      </div>
+    </section>
+
+    <!-- 1. Scroll-Pinned Storytelling Vector Space -->
+    <section class="reveal" id="storySection">
+      <div class="section-head">
+        <h2>Inside the Semantic Engine</h2>
+        <p>Scroll or click a chapter to watch how embeddings, slot guards, and Singleflight work under load.</p>
+      </div>
+
+      <div class="story-grid">
+        <div class="story-chapters">
+          <article class="chapter-card active" data-chapter="0">
+            <div class="chapter-kicker">01 · Semantic Vector Matching</div>
+            <h3>Cache meaning, not exact strings.</h3>
+            <p>
+              Paraphrased prompts like <em>"Explain Redis eviction"</em> and
+              <em>"How do Redis policies work?"</em> embed into neighboring 384-d coordinates
+              (cosine sim <span class="mono">0.9695</span>) and resolve inside the USearch HNSW radius at $0 cost.
+            </p>
+          </article>
+
+          <article class="chapter-card" data-chapter="1">
+            <div class="chapter-kicker">02 · Anti-Poisoning Guard</div>
+            <h3>Catch subtle entity &amp; stack swaps.</h3>
+            <p>
+              Queries like <em>"Binary search in Python"</em> vs <em>"Binary search in Rust"</em>
+              fall dangerously close in vector space. Our slot scanner detects mismatched entities,
+              numbers, negations, and tech stacks—deflecting false hits cleanly.
+            </p>
+          </article>
+
+          <article class="chapter-card" data-chapter="2">
+            <div class="chapter-kicker">03 · Async Singleflight</div>
+            <h3>Merge 10 simultaneous misses into 1 call.</h3>
+            <p>
+              When a burst of identical uncached requests hits simultaneously before the cache warms,
+              Singleflight coalesces every follower onto one upstream leader future or SSE fan-out queue.
+            </p>
+          </article>
+        </div>
+
+        <div class="story-sticky">
+          <div class="story-header">
+            <span class="mono" style="font-size:12px;font-weight:600" id="storyTitle">CHAPTER 01 · HNSW COSINE RADIUS (0.85)</span>
+            <span class="pill-tag green" id="storyBadge">SEMANTIC_HIT</span>
+          </div>
+          <svg id="storySvg" viewBox="0 0 520 320"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Fire-a-Packet SVG Conduit -->
+    <section class="reveal">
+      <div class="section-head">
+        <h2>Interactive Request Conduit</h2>
+        <p>Fire synthetic packets through the live architecture and watch each gate react.</p>
+      </div>
+
+      <div class="conduit-controls">
+        <div class="fire-btns">
+          <button class="fire-btn" onclick="firePacket('cache')">⚡ Fire Cache Hit</button>
+          <button class="fire-btn" onclick="firePacket('poison')">🛡 Fire Anti-Poison Deflect</button>
+          <button class="fire-btn" onclick="firePacket('frontier')">🧠 Fire ML Frontier</button>
+          <button class="fire-btn" onclick="fireBurst()">🔀 Fire 5× Singleflight Burst</button>
+        </div>
+        <div class="mono muted" style="font-size:12px" id="conduitTally">
+          Hits: <strong id="tHits">0</strong> · Deflected: <strong id="tPoison">0</strong> · Frontier: <strong id="tFront">0</strong> · Coalesced: <strong id="tCoal">0</strong>
+        </div>
+      </div>
+
+      <div class="conduit-box">
+        <svg id="flowSvg" viewBox="0 0 1120 144" preserveAspectRatio="xMidYMid meet">
+          <path id="pMain" d="M 45 72 L 1055 72" fill="none" stroke="#e5e7eb" stroke-width="2" />
+          <path id="pCacheHit" d="M 475 72 C 535 22, 650 22, 740 22 L 1055 22" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-dasharray="4 4" />
+          <path id="pFrontier" d="M 735 72 C 795 120, 880 120, 1055 120" fill="none" stroke="#fde68a" stroke-width="2" />
+
+          <g id="rippleLayer"></g>
+
+          <g font-family="monospace" font-size="11" fill="#6b7280" text-anchor="middle">
+            <circle cx="55" cy="72" r="5" fill="#0b0d12" /><text x="55" y="96">Ingress</text>
+            <circle cx="200" cy="72" r="5" fill="#4b5563" /><text x="200" y="96">Lua Quota</text>
+            <circle cx="335" cy="72" r="5" fill="#4b5563" /><text x="335" y="96">Guards</text>
+            <circle cx="475" cy="72" r="5.5" fill="#059669" /><text x="475" y="96">HNSW Cache</text>
+            <circle cx="605" cy="72" r="5" fill="#1a73e8" /><text x="605" y="96">Anti-Poison</text>
+            <circle cx="735" cy="72" r="5.5" fill="#d97706" /><text x="735" y="96">ML Router</text>
+            <circle cx="890" cy="72" r="5" fill="#0b0d12" /><text x="890" y="96">Singleflight</text>
+            <circle cx="1055" cy="22" r="5" fill="#059669" /><text x="1038" y="42" fill="#059669">Cache ($0)</text>
+            <circle cx="1055" cy="72" r="5" fill="#1a73e8" /><text x="1040" y="96" fill="#1d4ed8">Fast Tier</text>
+            <circle cx="1055" cy="120" r="5" fill="#d97706" /><text x="1038" y="138" fill="#b45309">Frontier</text>
+          </g>
+
+          <g id="packetLayer"></g>
+        </svg>
+      </div>
+
+      <div class="pipeline-track" id="pipelineTrack"></div>
+      <div class="stage-drawer" id="stageDrawer"></div>
+    </section>
+
+    <!-- 4. Animated Micro-Diagram Bento Cards -->
+    <section class="bento">
+      <article class="surface surface-lift reveal">
+        <div class="micro-stage">
+          <div class="ap-pair" id="apMicro">
+            <span class="ap-token">France</span>
+            <span class="mono faint">⇄</span>
+            <span class="ap-token">Germany</span>
+            <span class="pill-tag amber">Slot Block</span>
+          </div>
+        </div>
+        <h3>Two-Stage Anti-Poisoning</h3>
+        <p>
+          Checks numeric literals, negations, canonicalized tech nouns, and proper entities before
+          serving vector hits—preventing swapped-slot cache hallucinations.
+        </p>
+      </article>
+
+      <article class="surface surface-lift reveal">
+        <div class="micro-stage">
+          <svg viewBox="0 0 260 90" style="width:100%;height:88px">
+            <path id="sf1" d="M 16 16 C 90 16, 100 45, 138 45" fill="none" stroke="#d1d5db" stroke-width="1.6" />
+            <path id="sf2" d="M 16 34 C 85 34, 100 45, 138 45" fill="none" stroke="#d1d5db" stroke-width="1.6" />
+            <path id="sf3" d="M 16 54 C 85 54, 100 45, 138 45" fill="none" stroke="#d1d5db" stroke-width="1.6" />
+            <path id="sf4" d="M 16 74 C 90 74, 100 45, 138 45" fill="none" stroke="#d1d5db" stroke-width="1.6" />
+            <path id="sfOut" d="M 138 45 L 244 45" fill="none" stroke="#0b0d12" stroke-width="2.2" />
+            <circle cx="138" cy="45" r="7" fill="#0b0d12" />
+            <text x="192" y="34" font-family="monospace" font-size="10" fill="#4b5563" text-anchor="middle">1 upstream</text>
+            <g id="sfDots"></g>
+          </svg>
+        </div>
+        <h3>Sync &amp; SSE Singleflight</h3>
+        <p>
+          Coalesces simultaneous cache misses onto a single in-flight upstream leader future or live
+          SSE token fan-out queue, eliminating thundering-herd spikes.
+        </p>
+      </article>
+
+      <article class="surface surface-lift reveal">
+        <div class="micro-stage">
+          <div class="bucket-tank">
+            <div class="bucket-fill" id="quotaTankFill" style="height:78%"></div>
+            <span class="bucket-label" id="quotaTankLabel">120,000 TPM</span>
+          </div>
+        </div>
+        <h3>Two-Phase Redis Lua Quotas</h3>
+        <p>
+          Reserves estimated tokens and daily USD spend pre-flight via atomic Lua scripts, then
+          reconciles actual usage post-completion—refunding 100% on cache hits.
+        </p>
+      </article>
+    </section>
+
+    <!-- SDK Panel -->
+    <section class="sdk-panel surface reveal">
+      <div>
+        <span class="pill-tag blue" style="margin-bottom:12px">OPENAI SDK COMPATIBLE</span>
+        <h2 style="font-size:24px;font-weight:680;letter-spacing:-0.03em;margin-bottom:10px">Drop into any existing client.</h2>
+        <p class="muted" style="font-size:14px;line-height:1.65;margin-bottom:18px">
+          Point the official OpenAI SDK to <span class="mono" style="color:var(--text)">/v1</span> to enable model-scoped HNSW semantic caching, calibrated ML routing, secret redaction, and OpenTelemetry span waterfalls.
+        </p>
+        <button class="btn btn-ghost magnetic" onclick="copySdk()">Copy Python Snippet</button>
+      </div>
+      <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:18px">
+        <pre class="code-pre" id="sdkSnippet"><span class="kw">from</span> openai <span class="kw">import</span> OpenAI
+
+client = OpenAI(
+    base_url=<span class="str">"http://127.0.0.1:8000/v1"</span>,
+    api_key=<span class="str">"gateway-managed"</span>,
+)
+
+resp = client.chat.completions.create(
+    model=<span class="str">"auto"</span>,  <span class="cmt"># ML Router + USearch HNSW</span>
+    messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"Explain Redis eviction"</span>}],
+    extra_headers={<span class="str">"X-Tenant-ID"</span>: <span class="str">"acme-prod"</span>},
+)</pre>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountChrome, showToast, animateCounter, initMagneticButtons } from "/static/nav.js";
+    mountChrome("/");
+    initMagneticButtons();
+
+    /* 5. Antigravity Zero-G Physics + Scroll-Velocity Wind */
+    const canvas = document.getElementById("antigravityCanvas");
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0;
+    const pointer = { x: -9999, y: -9999 };
+    let lastScrollY = window.scrollY;
+    let scrollWind = 0;
+    const palette = ["#1a73e8", "#059669", "#d97706", "#9ca3af", "#6b7280"];
+    const particles = [];
+
+    function initParticles() {
+      particles.length = 0;
+      const count = Math.min(115, Math.max(60, Math.floor((w * h) / 14500)));
+      for (let i = 0; i < count; i++) {
+        const homeX = Math.random() * w;
+        const homeY = Math.random() * h;
+        particles.push({
+          x: homeX, y: homeY, homeX, homeY,
+          vx: 0, vy: 0,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.008 + Math.random() * 0.012,
+          amp: 12 + Math.random() * 20,
+          size: 1.6 + Math.random() * 2.2,
+          isDash: i % 4 === 0,
+          angle: Math.random() * Math.PI,
+          color: palette[i % palette.length],
+          alpha: 0.22 + Math.random() * 0.34,
+        });
+      }
+    }
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      initParticles();
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    window.addEventListener("mousemove", (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
+    window.addEventListener("mouseleave", () => { pointer.x = -9999; pointer.y = -9999; });
+    window.addEventListener("scroll", () => {
+      const dy = window.scrollY - lastScrollY;
+      lastScrollY = window.scrollY;
+      scrollWind = Math.max(-12, Math.min(12, dy * 0.28));
+    }, { passive: true });
+
+    function tickPhysics() {
+      ctx.clearRect(0, 0, w, h);
+      const radius = 155;
+      scrollWind *= 0.88;
+
+      for (const p of particles) {
+        p.phase += p.speed;
+        const targetX = p.homeX + Math.cos(p.phase) * p.amp;
+        const targetY = p.homeY + Math.sin(p.phase * 0.85) * p.amp;
+
+        const dx = p.x - pointer.x;
+        const dy = p.y - pointer.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < radius && dist > 0.1) {
+          const force = Math.pow(1 - dist / radius, 2) * 5.2;
+          p.vx += (dx / dist) * force;
+          p.vy += (dy / dist) * force;
+        }
+
+        // Scroll-velocity antigravity uplift
+        p.vy -= scrollWind * (0.04 + p.size * 0.015);
+
+        p.vx += (targetX - p.x) * 0.032;
+        p.vy += (targetY - p.y) * 0.032;
+        p.vx *= 0.86;
+        p.vy *= 0.86;
+        p.x += p.vx;
+        p.y += p.vy;
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = p.color;
+        if (p.isDash) {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle + p.phase * 0.25);
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-p.size * 1.4, 0);
+          ctx.lineTo(p.size * 1.4, 0);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      requestAnimationFrame(tickPhysics);
+    }
+    requestAnimationFrame(tickPhysics);
+
+    /* 6. Stack Ticker Ribbon */
+    const stackItems = [
+      "OpenAI SDK Drop-In", "SSE Token Streaming", "USearch HNSW Index",
+      "pgvector Cosine Search", "Redis Lua Token Buckets", "FastEmbed BGE-Small ONNX",
+      "StratifiedGroupKFold ML Router", "Two-Stage Anti-Poison Guard",
+      "Async Singleflight Coalescing", "OpenTelemetry Span Waterfalls", "Prometheus & Grafana"
+    ];
+    const mTrack = document.getElementById("marqueeTrack");
+    const mHtml = stackItems.map(t => `<span class="marquee-item"><span class="marquee-dot"></span>${t}</span>`).join("");
+    mTrack.innerHTML = mHtml + mHtml;
+
+    /* Hero Workbench */
+    const scenarios = [
+      { tab: "Exact Hit", prompt: '"Explain Redis eviction policies in production"', badge: "EXACT_HIT", cls: "EXACT_HIT", model: "mock-fast-8b", detail: "SHA-256 Redis fast path · 0.6 ms · $0.0000" },
+      { tab: "Semantic Hit", prompt: '"How do Redis eviction policies work in prod?"', badge: "SEMANTIC_HIT", cls: "SEMANTIC_HIT", model: "sim 0.9695", detail: "USearch HNSW + ONNX bge-small · 3.1 ms · $0.0000" },
+      { tab: "Anti-Poison", prompt: '"Write a binary search algorithm in Rust"', badge: "CACHE REJECTED", cls: "amber", model: "tech_stack_mismatch", detail: "Prevented Python match collision · routed safely" },
+      { tab: "ML Frontier", prompt: '"Architect multi-region Raft ledger with fencing..."', badge: "FRONTIER", cls: "frontier", model: "prob 0.945", detail: "StratifiedGroupKFold Router → mock-frontier-70b" }
+    ];
+    let simIdx = 0, simStart = performance.now();
+    const SIM_CYCLE_MS = 3800;
+
+    function renderSim(idx) {
+      simIdx = idx;
+      simStart = performance.now();
+      const s = scenarios[idx];
+      document.getElementById("simTabs").innerHTML = scenarios.map((sc, i) =>
+        `<button class="wb-tab ${i === idx ? "active" : ""}" onclick="pickSim(${i})">${sc.tab}</button>`
+      ).join("");
+      document.getElementById("simPromptText").textContent = s.prompt;
+
+      const dec = document.getElementById("simDecision");
+      dec.style.opacity = "0";
+      dec.style.transform = "translateY(8px)";
+      requestAnimationFrame(() => {
+        dec.innerHTML = `
+          <div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:5px">
+              <span class="pill-tag ${s.cls}">${s.badge}</span>
+              <span class="mono muted" style="font-size:11.5px">${s.model}</span>
+            </div>
+            <div class="muted" style="font-size:12.5px">${s.detail}</div>
+          </div>
+          <a href="/playground" class="btn btn-ghost" style="padding:6px 12px;font-size:12px">Try →</a>
+        `;
+        dec.style.opacity = "1";
+        dec.style.transform = "translateY(0)";
+      });
+    }
+    window.pickSim = renderSim;
+    renderSim(0);
+    function tickSim(now) {
+      const elapsed = now - simStart;
+      const bar = document.getElementById("simProgress");
+      if (bar) bar.style.width = `${Math.min(100, (elapsed / SIM_CYCLE_MS) * 100)}%`;
+      if (elapsed >= SIM_CYCLE_MS) renderSim((simIdx + 1) % scenarios.length);
+      requestAnimationFrame(tickSim);
+    }
+    requestAnimationFrame(tickSim);
+
+    /* 3. Speed Race Simulation */
+    let raceRaf = null;
+    window.startRace = () => {
+      if (raceRaf) cancelAnimationFrame(raceRaf);
+      const slowBar = document.getElementById("raceSlowBar");
+      const fastBar = document.getElementById("raceFastBar");
+      const slowTxt = document.getElementById("raceSlowStats");
+      const fastTxt = document.getElementById("raceFastStats");
+      const t0 = performance.now();
+      const slowDur = 1800; // visual time representing 1,420 ms
+      const fastDur = 120;  // snaps almost instantly representing 3.1 ms
+
+      function step(now) {
+        const elapsed = now - t0;
+        const pFast = Math.min(1, elapsed / fastDur);
+        const pSlow = Math.min(1, elapsed / slowDur);
+
+        fastBar.style.width = `${pFast * 100}%`;
+        slowBar.style.width = `${pSlow * 100}%`;
+
+        fastTxt.textContent = pFast >= 1
+          ? "3.1 ms · $0.0000 (458× faster)"
+          : `${(pFast * 3.1).toFixed(1)} ms · $0.0000`;
+        slowTxt.textContent = `${Math.round(pSlow * 1420)} ms · $${(pSlow * 0.0025).toFixed(4)}`;
+
+        if (pSlow < 1) raceRaf = requestAnimationFrame(step);
+      }
+      raceRaf = requestAnimationFrame(step);
+    };
+
+    const raceSec = document.getElementById("raceSection");
+    if ("IntersectionObserver" in window) {
+      const rio = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          window.startRace();
+          rio.disconnect();
+        }
+      }, { threshold: 0.3 });
+      rio.observe(raceSec);
+    }
+
+    /* 1. Scroll-Pinned Vector Storytelling SVG */
+    let activeChapter = 0;
+    const storySvg = document.getElementById("storySvg");
+    const storyTitle = document.getElementById("storyTitle");
+    const storyBadge = document.getElementById("storyBadge");
+    let storyTime = 0;
+
+    function selectChapter(idx) {
+      activeChapter = idx;
+      document.querySelectorAll(".chapter-card").forEach((c, i) => c.classList.toggle("active", i === idx));
+      if (idx === 0) {
+        storyTitle.textContent = "CHAPTER 01 · HNSW COSINE RADIUS (0.85)";
+        storyBadge.className = "pill-tag green";
+        storyBadge.textContent = "SEMANTIC_HIT · 0.9695";
+      } else if (idx === 1) {
+        storyTitle.textContent = "CHAPTER 02 · SLOT-INVARIANT ANTI-POISON";
+        storyBadge.className = "pill-tag amber";
+        storyBadge.textContent = "SLOT MISMATCH DEFLECTED";
+      } else {
+        storyTitle.textContent = "CHAPTER 03 · ASYNC SINGLEFLIGHT CONVERGENCE";
+        storyBadge.className = "pill-tag blue";
+        storyBadge.textContent = "9 MISSES → 1 UPSTREAM";
+      }
+    }
+
+    document.querySelectorAll(".chapter-card").forEach((card) => {
+      card.addEventListener("click", () => selectChapter(Number(card.dataset.chapter)));
+    });
+    if ("IntersectionObserver" in window) {
+      const cio = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) selectChapter(Number(e.target.dataset.chapter));
+        }
+      }, { rootMargin: "-35% 0px -45% 0px", threshold: 0.1 });
+      document.querySelectorAll(".chapter-card").forEach((c) => cio.observe(c));
+    }
+
+    function renderStoryFrame() {
+      storyTime += 0.03;
+      if (activeChapter === 0) {
+        const pull = (Math.sin(storyTime) + 1) * 0.5;
+        const p2x = 292 + (1 - pull) * 34;
+        const p2y = 148 - (1 - pull) * 26;
+        storySvg.innerHTML = `
+          <line x1="40" y1="280" x2="480" y2="280" stroke="#e5e7eb" />
+          <line x1="40" y1="30" x2="40" y2="280" stroke="#e5e7eb" />
+          <circle cx="260" cy="160" r="88" fill="rgba(5,150,105,0.08)" stroke="#059669" stroke-width="1.5" stroke-dasharray="5 5" />
+          <text x="260" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#059669">cos(θ) >= 0.85 Threshold</text>
+          <line x1="230" y1="170" x2="${p2x}" y2="${p2y}" stroke="#059669" stroke-width="2" />
+          <circle cx="230" cy="170" r="7" fill="#0b0d12" />
+          <text x="220" y="194" text-anchor="middle" font-family="monospace" font-size="11" fill="#0b0d12">"Explain Redis eviction"</text>
+          <circle cx="${p2x}" cy="${p2y}" r="7" fill="#059669" />
+          <text x="${p2x}" y="${p2y - 14}" text-anchor="middle" font-family="monospace" font-size="11" fill="#047857">"How do Redis policies work?"</text>
+        `;
+      } else if (activeChapter === 1) {
+        const cycle = (storyTime * 0.7) % (Math.PI * 2);
+        const scanX = 150 + ((Math.sin(cycle) + 1) * 0.5) * 220;
+        const bounce = Math.max(0, Math.sin(cycle)) * 70;
+        storySvg.innerHTML = `
+          <circle cx="230" cy="160" r="76" fill="rgba(217,119,6,0.06)" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 4" />
+          <line x1="${scanX}" y1="45" x2="${scanX}" y2="275" stroke="#1a73e8" stroke-width="2" opacity="0.65" />
+          <circle cx="215" cy="160" r="7" fill="#0b0d12" />
+          <text x="215" y="184" text-anchor="middle" font-family="monospace" font-size="11" fill="#0b0d12">Binary search [Python]</text>
+          <circle cx="${255 + bounce}" cy="${145 - bounce * 0.5}" r="7" fill="#d97706" />
+          <text x="${255 + bounce}" y="${128 - bounce * 0.5}" text-anchor="middle" font-family="monospace" font-size="11" fill="#b45309">Binary search [Rust]</text>
+          <rect x="165" y="256" width="190" height="28" rx="14" fill="#fffbeb" stroke="#fde68a" />
+          <text x="260" y="274" text-anchor="middle" font-family="monospace" font-size="11" fill="#b45309">tech_stack_mismatch → MISS</text>
+        `;
+      } else {
+        const t = (storyTime * 0.45) % 1;
+        const yOffsets = [45, 74, 103, 132, 160, 188, 217, 246, 275];
+        const paths = yOffsets.map(y =>
+          `<path d="M 45 ${y} C 160 ${y}, 190 160, 270 160" fill="none" stroke="#e5e7eb" stroke-width="1.6" />`
+        ).join("");
+        const dots = yOffsets.map((y, idx) => {
+          const lt = (t + idx * 0.04) % 1;
+          const x = 45 + lt * 225;
+          const cy = y + (160 - y) * (lt * lt * (3 - 2 * lt));
+          return `<circle cx="${x}" cy="${cy}" r="4.5" fill="#1a73e8" />`;
+        }).join("");
+        const outX = 270 + t * 200;
+        storySvg.innerHTML = `
+          ${paths}
+          <line x1="270" y1="160" x2="475" y2="160" stroke="#0b0d12" stroke-width="2.5" />
+          ${dots}
+          <circle cx="${outX}" cy="160" r="6.5" fill="#059669" />
+          <circle cx="270" cy="160" r="22" fill="#0b0d12" />
+          <text x="270" y="164" text-anchor="middle" font-family="monospace" font-size="10" fill="#ffffff">1× SF</text>
+          <text x="380" y="142" text-anchor="middle" font-family="monospace" font-size="11" fill="#059669">1 Leader Upstream Call</text>
+        `;
+      }
+      requestAnimationFrame(renderStoryFrame);
+    }
+    requestAnimationFrame(renderStoryFrame);
+
+    /* 2. Interactive Fire-a-Packet SVG Conduit */
+    const pMain = document.getElementById("pMain");
+    const pCacheHit = document.getElementById("pCacheHit");
+    const pFrontier = document.getElementById("pFrontier");
+    const packetLayer = document.getElementById("packetLayer");
+    const rippleLayer = document.getElementById("rippleLayer");
+    const counts = { cache: 0, poison: 0, frontier: 0, coal: 0 };
+    const activePackets = [];
+
+    function spawnRipple(x, y, color) {
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      r.setAttribute("cx", x);
+      r.setAttribute("cy", y);
+      r.setAttribute("r", "5");
+      r.setAttribute("fill", "none");
+      r.setAttribute("stroke", color);
+      r.setAttribute("stroke-width", "1.6");
+      rippleLayer.appendChild(r);
+      let rad = 5, op = 0.85;
+      function grow() {
+        rad += 1.25;
+        op -= 0.04;
+        r.setAttribute("r", rad.toFixed(1));
+        r.setAttribute("opacity", Math.max(0, op).toFixed(2));
+        if (op > 0) requestAnimationFrame(grow);
+        else r.remove();
+      }
+      requestAnimationFrame(grow);
+    }
+
+    function updateTallies() {
+      document.getElementById("tHits").textContent = counts.cache;
+      document.getElementById("tPoison").textContent = counts.poison;
+      document.getElementById("tFront").textContent = counts.frontier;
+      document.getElementById("tCoal").textContent = counts.coal;
+    }
+
+    window.firePacket = (kind, delayMs = 0) => {
+      setTimeout(() => {
+        const color = kind === "cache" ? "#059669" : (kind === "poison" ? "#d97706" : (kind === "frontier" ? "#b45309" : "#1a73e8"));
+        const orb = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        orb.setAttribute("r", "4.8");
+        orb.setAttribute("fill", color);
+        packetLayer.appendChild(orb);
+        activePackets.push({
+          kind,
+          progress: 0,
+          speed: kind === "cache" ? 0.013 : 0.0095,
+          color,
+          el: orb,
+          triggeredMid: false,
+        });
+      }, delayMs);
+    };
+
+    window.fireBurst = () => {
+      for (let i = 0; i < 5; i++) window.firePacket(i === 0 ? "fast" : "coal", i * 45);
+    };
+
+    function stepConduit() {
+      const mainLen = pMain.getTotalLength();
+      const cacheLen = pCacheHit.getTotalLength();
+      const frontLen = pFrontier.getTotalLength();
+
+      for (let i = activePackets.length - 1; i >= 0; i--) {
+        const pk = activePackets[i];
+        pk.progress += pk.speed;
+        if (pk.progress >= 1.0) {
+          pk.el.remove();
+          activePackets.splice(i, 1);
+          if (pk.kind === "cache") counts.cache++;
+          else if (pk.kind === "poison") counts.poison++;
+          else if (pk.kind === "frontier") counts.frontier++;
+          else if (pk.kind === "coal") counts.coal++;
+          updateTallies();
+          continue;
+        }
+
+        let pt;
+        if (pk.kind === "cache") {
+          const split = 0.42;
+          if (pk.progress < split) {
+            pt = pMain.getPointAtLength((pk.progress / split) * (430 / 1010) * mainLen);
+          } else {
+            if (!pk.triggeredMid) { pk.triggeredMid = true; spawnRipple(475, 72, "#059669"); }
+            pt = pCacheHit.getPointAtLength(((pk.progress - split) / (1 - split)) * cacheLen);
+          }
+        } else if (pk.kind === "frontier") {
+          const split = 0.68;
+          if (pk.progress < split) {
+            pt = pMain.getPointAtLength((pk.progress / split) * (690 / 1010) * mainLen);
+          } else {
+            if (!pk.triggeredMid) { pk.triggeredMid = true; spawnRipple(735, 72, "#d97706"); }
+            pt = pFrontier.getPointAtLength(((pk.progress - split) / (1 - split)) * frontLen);
+          }
+        } else {
+          if (pk.kind === "poison" && pk.progress > 0.54 && !pk.triggeredMid) {
+            pk.triggeredMid = true;
+            spawnRipple(605, 72, "#d97706");
+          }
+          if (pk.kind === "coal" && pk.progress > 0.82 && !pk.triggeredMid) {
+            pk.triggeredMid = true;
+            spawnRipple(890, 72, "#1a73e8");
+          }
+          pt = pMain.getPointAtLength(pk.progress * mainLen);
+        }
+        pk.el.setAttribute("cx", pt.x);
+        pk.el.setAttribute("cy", pt.y);
+      }
+      requestAnimationFrame(stepConduit);
+    }
+    requestAnimationFrame(stepConduit);
+
+    // Gentle ambient traffic
+    setInterval(() => {
+      const choices = ["cache", "cache", "poison", "frontier"];
+      window.firePacket(choices[Math.floor(Math.random() * choices.length)]);
+    }, 1350);
+    window.firePacket("cache");
+
+    /* 4. Animated Bento Micro-Visuals */
+    const apStates = [
+      ["France", "Germany", "Entity Block"],
+      ["Python", "Rust", "Stack Block"],
+      ["42 °C", "100 °C", "Number Block"],
+      ["with Redis", "without Redis", "Polarity Block"]
+    ];
+    let apIdx = 0;
+    setInterval(() => {
+      apIdx = (apIdx + 1) % apStates.length;
+      const el = document.getElementById("apMicro");
+      const [a, b, badge] = apStates[apIdx];
+      el.style.opacity = "0";
+      el.style.transform = "translateY(4px)";
+      setTimeout(() => {
+        el.innerHTML = `<span class="ap-token">${a}</span><span class="mono faint">⇄</span><span class="ap-token">${b}</span><span class="pill-tag amber">${badge}</span>`;
+        el.style.opacity = "1";
+        el.style.transform = "translateY(0)";
+      }, 240);
+    }, 2600);
+
+    // Bento 2: Singleflight mini convergence
+    const sfPaths = ["sf1", "sf2", "sf3", "sf4"].map(id => document.getElementById(id));
+    const sfOut = document.getElementById("sfOut");
+    const sfDots = document.getElementById("sfDots");
+    const miniPulses = [0, 0.25, 0.5, 0.75].map((off, idx) => {
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("r", "3.2");
+      c.setAttribute("fill", "#1a73e8");
+      sfDots.appendChild(c);
+      return { pathIdx: idx, t: off, el: c };
+    });
+    const outDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    outDot.setAttribute("r", "4");
+    outDot.setAttribute("fill", "#059669");
+    sfDots.appendChild(outDot);
+    let outT = 0;
+    function tickMiniSf() {
+      miniPulses.forEach(mp => {
+        mp.t = (mp.t + 0.012) % 1;
+        const p = sfPaths[mp.pathIdx];
+        const pt = p.getPointAtLength(mp.t * p.getTotalLength());
+        mp.el.setAttribute("cx", pt.x);
+        mp.el.setAttribute("cy", pt.y);
+      });
+      outT = (outT + 0.012) % 1;
+      const opt = sfOut.getPointAtLength(outT * sfOut.getTotalLength());
+      outDot.setAttribute("cx", opt.x);
+      outDot.setAttribute("cy", opt.y);
+      requestAnimationFrame(tickMiniSf);
+    }
+    requestAnimationFrame(tickMiniSf);
+
+    // Bento 3: Token Bucket Lua Reservation -> Refund animation
+    let qState = 0;
+    setInterval(() => {
+      qState = (qState + 1) % 3;
+      const fill = document.getElementById("quotaTankFill");
+      const lbl = document.getElementById("quotaTankLabel");
+      if (qState === 0) {
+        fill.style.height = "82%";
+        fill.style.background = "rgba(5, 150, 105, 0.16)";
+        fill.style.borderColor = "#059669";
+        lbl.textContent = "120,000 TPM Ready";
+      } else if (qState === 1) {
+        fill.style.height = "48%";
+        fill.style.background = "rgba(217, 119, 6, 0.16)";
+        fill.style.borderColor = "#d97706";
+        lbl.textContent = "Pre-flight -512 tok";
+      } else {
+        fill.style.height = "82%";
+        fill.style.background = "rgba(5, 150, 105, 0.22)";
+        fill.style.borderColor = "#059669";
+        lbl.textContent = "Cache Hit +512 Refund";
+      }
+    }, 2000);
+
+    /* Pipeline Stage Drawer */
+    const stages = [
+      { id: "01", name: "Lua Quotas", lat: "< 1.5 ms", title: "Atomic RPM, TPM & Daily USD Budget Enforcement", desc: "Pre-flight Redis Lua scripts verify per-tenant burst capacity, reserve estimated Tokens-Per-Minute, and enforce daily USD caps with post-completion reconciliation.", tags: ["429 Retry-After", "402 Budget Cap", "Atomic Lua"] },
+      { id: "02", name: "Security Guards", lat: "~0.3 ms", title: "Prompt Injection & Shannon-Entropy Secret Scanner", desc: "Blocks instruction overrides, jailbreaks, and delimiter hijacks before prompts reach models, while scanning credential assignments for high-entropy secrets (H >= 4.2 bits/char).", tags: ["Luhn Checksum", "Shannon Entropy", "400 Policy Block"] },
+      { id: "03", name: "Exact SHA-256", lat: "< 0.8 ms", title: "Tier-1 Canonical Redis Fast Path", desc: "Normalizes whitespace and message roles into a deterministic SHA-256 key scoped by routed model so identical queries resolve straight from Redis.", tags: ["O(1) Lookup", "$0 Cost", "SSE Replay"] },
+      { id: "04", name: "USearch HNSW", lat: "~2.5 ms ANN", title: "Dense ONNX Embeddings + HNSW Vector Index", desc: "Computes 384-d BAAI/bge-small-en-v1.5 vectors inside a bounded ONNX thread pool and searches USearch HNSW (or pgvector HNSW) with TTL & LRU eviction.", tags: ["BAAI/bge-small", "Bounded Pool", "pgvector HNSW"] },
+      { id: "05", name: "Anti-Poison", lat: "~0.2 ms", title: "Slot-Invariant Semantic Verification", desc: "Prevents false semantic hits caused by entity swaps (France vs Germany), language swaps (Python vs Rust), changed numbers, or flipped negations.", tags: ["Entity Guard", "Negation Check", "100% Pass"] },
+      { id: "06", name: "Calibrated ML", lat: "~2–4 ms", title: "StratifiedGroupKFold Calibrated Router + Shadow Eval", desc: "Blends calibrated TF-IDF + structural complexity probabilities to route simple QA to fast models and hard architecture/code tasks to frontier models.", tags: ["0.961 ROC-AUC", "Zero Leakage", "Pareto Replay"] },
+      { id: "07", name: "Singleflight + CB", lat: "0× Duplicate", title: "Thundering-Herd Coalescing & Circuit Breakers", desc: "Deduplicates concurrent identical misses onto 1 leader request and protects against upstream outages using CLOSED/OPEN/HALF_OPEN circuit breakers.", tags: ["Async Future", "SSE Fan-Out", "Auto Failover"] }
+    ];
+    let activeIdx = 3;
+    const track = document.getElementById("pipelineTrack");
+    const drawer = document.getElementById("stageDrawer");
+
+    function renderPipeline() {
+      track.innerHTML = stages.map((s, i) => `
+        <div class="stage-node ${i === activeIdx ? "selected" : ""}" data-idx="${i}">
+          <div class="stage-idx">${s.id}</div>
+          <div class="stage-name">${s.name}</div>
+          <div class="stage-lat">${s.lat}</div>
+        </div>
+      `).join("");
+      const cur = stages[activeIdx];
+      drawer.style.opacity = "0";
+      drawer.style.transform = "translateY(8px)";
+      requestAnimationFrame(() => {
+        drawer.innerHTML = `
+          <div>
+            <div class="mono faint" style="font-size:11px;margin-bottom:6px">STAGE ${cur.id} · ${cur.lat}</div>
+            <h3 style="font-size:17.5px;font-weight:640;margin-bottom:8px">${cur.title}</h3>
+            <p class="muted" style="font-size:13.8px;line-height:1.65">${cur.desc}</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">
+            ${cur.tags.map(t => `<span class="pill-tag blue">${t}</span>`).join("")}
+          </div>
+        `;
+        drawer.style.opacity = "1";
+        drawer.style.transform = "translateY(0)";
+      });
+      track.querySelectorAll(".stage-node").forEach(el => {
+        el.addEventListener("click", () => {
+          activeIdx = Number(el.dataset.idx);
+          renderPipeline();
+        });
+      });
+    }
+    renderPipeline();
+
+    animateCounter(document.getElementById("cntAnn"), 2.50, " ms", 2, 950);
+    animateCounter(document.getElementById("cntAuc"), 0.961, "", 3, 1050);
+    animateCounter(document.getElementById("cntAnti"), 100, "%", 0, 900);
+
+    window.copySdk = async () => {
+      await navigator.clipboard.writeText(document.getElementById("sdkSnippet").innerText);
+      showToast("Python OpenAI SDK snippet copied");
+    };
+
+    async function loadLiveSummary() {
+      try {
+        const res = await fetch("/v1/admin/pareto");
+        const p = await res.json();
+        animateCounter(document.getElementById("liveRequestsStat"), p.total_requests ?? 0, "", 0, 700);
+        document.getElementById("liveSavingsStat").textContent = `${p.cost_savings_pct ?? 0}% saved`;
+      } catch {}
+    }
+    loadLiveSummary();
+  </script>
+</body>
+</html>
